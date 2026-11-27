@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MikroTik Burst Limit Calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#191919;--panel:#303030;--line:#505050;--muted:#b7b7b7;--orange:#ff7418;--green:#77d88a;--blue:#9dd6ef;--pink:#e76b91}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eee;font:12px Arial,sans-serif}.wrap{max-width:1120px;margin:auto;padding:18px 16px 24px}
+h1{font-size:20px;margin:0 0 12px;font-weight:800}h1 em,h3 em{font-style:normal;color:var(--orange)}h3{font-size:12px;margin:5px 0 8px;text-transform:uppercase}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#242424;border:1px solid #383838;border-radius:5px;padding:12px;margin-bottom:14px}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.column{border-right:1px solid #444;padding-right:10px}.column:last-child{border:0;padding-right:0}
+.field{margin:5px 0 13px}.field label{display:block;color:#ddd;margin-bottom:6px}.unitrow{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:5px}
+input,select{width:100%;min-width:0;padding:6px 7px;background:#393939;border:1px solid #555;border-radius:4px;color:#9be6a8;font-weight:bold;font:inherit}
+.info{border:1px solid #555;border-radius:3px;background:#353535;padding:7px;line-height:1.7;color:#ccc;font-size:11px}.info b{color:var(--green)}
+.formula{margin-top:10px;background:#353535;border:1px solid #484848;padding:9px;line-height:1.8;color:#ccc}.formula strong{color:#e6a0ae}
+.result{border:1px solid #555;border-radius:4px;padding:8px;background:#333}.result h3{margin:3px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:11px}th,td{padding:7px 6px;border:1px solid #454545;text-align:center}th{font-weight:bold;color:#ddd;background:#333}td:first-child,th:first-child{text-align:left}td.val{font-weight:bold;color:var(--green)}.blue{color:var(--blue)!important}.pink{color:var(--pink)!important}.orange{color:#ffad71!important}
+.rate{font-weight:bold;color:var(--green);text-align:center;line-height:1.8;overflow-wrap:anywhere;padding:8px 0;user-select:all}.btnrow{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}.btn{border:0;border-radius:5px;background:var(--orange);color:#fff;font-weight:bold;padding:8px 14px;cursor:pointer}.btn.secondary{background:#555}
+.chartpanel,.explain{background:#333;border:1px solid #555;border-radius:5px;padding:14px;margin-bottom:14px}.charttitle{text-align:center;font-weight:bold;margin:2px 0 10px}.legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;color:#ddd;font-size:11px;margin-bottom:8px}.legend span:before{content:"";display:inline-block;width:24px;border-top:2px dashed currentColor;margin:0 5px 3px 0}.legend .usage:before{border-top-style:solid}.canvaswrap{height:300px}.canvaswrap canvas{width:100%;height:100%;display:block}
+.explain{line-height:1.65;color:#c4c4c4}.explain h3{margin:0 0 8px}.explain ul{padding-left:18px;margin:6px 0}.explain b{color:var(--green)}
+.modebar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.modebar button{background:#444;color:#eee;border:1px solid #555;border-radius:4px;padding:7px 10px;cursor:pointer}.modebar button.active{background:var(--orange);border-color:var(--orange)}
+.output{background:#171717;border:1px solid #4b4b4b;border-radius:4px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:#b8e8c2;font:12px/1.6 Consolas,monospace;user-select:all}
+.note{color:#c5c5c5;line-height:1.6;margin:9px 0 4px}
+@media(max-width:760px){.wrap{padding:14px 10px}.top{grid-template-columns:1fr}.canvaswrap{height:250px}h1{font-size:18px}}
+@media(max-width:420px){.inputs{grid-template-columns:1fr}.column{border-right:0;border-bottom:1px solid #444;padding:0 0 8px}.column:last-child{border:0}.field{margin-bottom:10px}th,td{padding:6px 3px;font-size:10px}}
+</style></head>
+<body><div class="wrap">
+<h1>MIKROTIK <em>BURST LIMIT</em> CALCULATOR</h1>
+<section class="top"><div><div class="inputs">
+<div class="column"><h3>Target <em>Upload</em></h3>
+<div class="field"><label>Max Limit</label><div class="unitrow"><input id="upMax" type="number" min=".001" step=".1" value="2"><select id="upMaxUnit"><option value="M">Mbps (M)</option><option value="K">kbps (K)</option></select></div></div>
+<div class="field"><label>Burst Limit</label><div class="unitrow"><input id="upBurst" type="number" min=".001" step=".1" value="5"><select id="upBurstUnit"><option value="M">Mbps (M)</option><option value="K">kbps (K)</option></select></div></div>
+<div class="field"><label>Bonus Duration (seconds)</label><input id="upDur" type="number" min="1" step="1" value="12"></div>
+<div class="info"><b>Calculated Burst Time:</b><br>(<span id="upThText">1500K</span> × <span id="upTimeText">40s</span>) / <span id="upBurstText">5M</span> ≈ <b id="upActual">12 sec.</b><br>Normal <b id="upMaxText">2M</b> → burst <b id="upBurstText2">5M</b> for <b id="upDurText">12 sec.</b></div>
+</div>
+<div class="column"><h3>Target <em>Download</em></h3>
+<div class="field"><label>Max Limit</label><div class="unitrow"><input id="downMax" type="number" min=".001" step=".1" value="4"><select id="downMaxUnit"><option value="M">Mbps (M)</option><option value="K">kbps (K)</option></select></div></div>
+<div class="field"><label>Burst Limit</label><div class="unitrow"><input id="downBurst" type="number" min=".001" step=".1" value="7"><select id="downBurstUnit"><option value="M">Mbps (M)</option><option value="K">kbps (K)</option></select></div></div>
+<div class="field"><label>Bonus Duration (seconds)</label><input id="downDur" type="number" min="1" step="1" value="12"></div>
+<div class="info"><b>Calculated Burst Time:</b><br>(<span id="downThText">3M</span> × <span id="downTimeText">28s</span>) / <span id="downBurstText">7M</span> ≈ <b id="downActual">12 sec.</b><br>Normal <b id="downMaxText">4M</b> → burst <b id="downBurstText2">7M</b> for <b id="downDurText">12 sec.</b></div>
+</div></div>
+<div class="formula"><b>Burst Formula:</b><br><strong>Bonus Duration ≈ (Burst Threshold × Burst Time) / Burst Limit</strong><br><br><b>Burst Threshold default = 75% × Max Limit</b><br><b>Limit At default = 12.5% × Max Limit</b><br><span style="color:#aaa">Input units can be Mbps (M) or kbps (K). Values are normalized internally before calculation.</span></div>
+</div>
+<div class="result"><h3>BURST LIMIT FOR <em>QUEUE SIMPLE</em> OR <em>QUEUE TREE</em></h3>
+<table><thead><tr><th>TAB GENERAL</th><th>UPLOAD</th><th>DOWNLOAD</th></tr></thead><tbody>
+<tr><td>Max Limit</td><td class="val" id="rUpMax">2M</td><td class="val" id="rDownMax">4M</td></tr>
+<tr><td>Burst Limit</td><td class="val" id="rUpBurst">5M</td><td class="val" id="rDownBurst">7M</td></tr>
+<tr><td>Burst Threshold</td><td class="val blue" id="rUpTh">1500K</td><td class="val blue" id="rDownTh">3M</td></tr>
+<tr><td>Burst Time</td><td class="val pink" id="rUpTime">40</td><td class="val pink" id="rDownTime">28</td></tr>
+</tbody><thead><tr><th>TAB ADVANCED</th><th>UPLOAD</th><th>DOWNLOAD</th></tr></thead><tbody>
+<tr><td>Limit At</td><td class="val orange" id="rUpAt">250K</td><td class="val orange" id="rDownAt">500K</td></tr><tr><td>Priority</td><td class="val blue">8</td><td class="val blue">8</td></tr>
+</tbody></table>
+<div style="border-top:1px solid #4a4a4a;margin-top:14px;padding-top:10px"><h3>RATE LIMIT <em>OUTPUT FORMAT</em></h3>
+<div class="modebar"><button class="active" data-mode="hotspot">Hotspot User Profile</button><button data-mode="pppoe">PPPoE Profile</button><button data-mode="simple">Simple Queue CLI</button></div>
+<div class="rate" id="rateText">2M/4M 5M/7M 1500K/3M 40s/28s 8</div>
+<div id="commandWrap" hidden><label for="target">Target IP/subnet for Simple Queue</label><input id="target" value="192.168.1.10/32" style="margin:6px 0 10px"><label for="queueName">Queue name</label><input id="queueName" value="Pelanggan-01" style="margin:6px 0 10px"><div id="cliOutput" class="output"></div></div>
+<div class="btnrow"><button class="btn" id="copy">Copy Rate Limit</button><button class="btn secondary" id="copyCli" hidden>Copy Simple Queue Command</button></div><div id="status" style="text-align:center;margin-top:7px;color:#9be6a8"></div>
+<p class="note">Hotspot/PPPoE profile format: <code>rx-rate/tx-rate rx-burst-rate/tx-burst-rate rx-burst-threshold/tx-burst-threshold rx-burst-time/tx-burst-time priority</code>. In client perspective, RX is upload from client and TX is download to client. Simple Queue CLI uses <code>upload/download</code> order.</p>
+</div></div></section>
+<section class="chartpanel"><div class="charttitle">MikroTik Burst Behavior Simulation (Download)</div><div class="legend"><span class="usage" style="color:#e76b91">User Usage</span><span style="color:#62bd91">Max Limit</span><span style="color:#e6c45d">Burst Threshold</span><span style="color:#9386e8">Burst Limit</span></div><div class="canvaswrap"><canvas id="chart"></canvas></div></section>
+<section class="explain"><h3>Explanation of Burst Time</h3>
+Burst-time is the averaging window used by RouterOS, not a guaranteed fixed-duration boost. The “Bonus Duration” here is used to calculate a suggested burst-time from the selected threshold and burst limit.
+<ul><li>Upload normal limit <b id="expUpMax">2M</b>, burst limit <b id="expUpBurst">5M</b>, calculated burst-time <b id="expUpTime">40s</b>.</li><li>Download normal limit <b id="expDownMax">4M</b>, burst limit <b id="expDownBurst">7M</b>, calculated burst-time <b id="expDownTime">28s</b>.</li></ul>
+Note: threshold defaults to 75% of max-limit, and limit-at defaults to 12.5%. Check the exact behavior and parameter support for your RouterOS version and queue type before applying the values.</section>
+</div>
+<script>
+const $=id=>document.getElementById(id);let mode='hotspot';
+const n=id=>Number($(id).value);
+function mbps(id,unitId){const v=n(id);return $(unitId).value==='K'?v/1000:v}
+function fmtRate(v,unit){const x=unit==='K'?v*1000:v;let s=Number(x.toFixed(3)).toString();return s+unit}
+function fmtAuto(v){if(v<1)return Number((v*1000).toFixed(3)).toString()+'K';return Number(v.toFixed(3)).toString()+'M'}
+function secs(v){return Math.max(1,Math.round(v))+'s'}
+function calc(){
+ const u=mbps('upMax','upMaxUnit'),ub=mbps('upBurst','upBurstUnit'),ud=n('upDur'),d=mbps('downMax','downMaxUnit'),db=mbps('downBurst','downBurstUnit'),dd=n('downDur');
+ if(![u,ub,ud,d,db,dd].every(v=>Number.isFinite(v)&&v>0)||ub<u||db<d){$('status').textContent='Pastikan semua nilai > 0 dan Burst Limit ≥ Max Limit.';return}
+ const uth=u*.75,dth=d*.75,ut=ud*ub/uth,dt=dd*db/dth,uat=u*.125,dat=d*.125;
+ const set=(id,v)=>$(id).textContent=v;
+ [['rUpMax',fmtAuto(u)],['upMaxText',fmtAuto(u)],['expUpMax',fmtAuto(u)],['rDownMax',fmtAuto(d)],['downMaxText',fmtAuto(d)],['expDownMax',fmtAuto(d)],['rUpBurst',fmtAuto(ub)],['upBurstText',fmtAuto(ub)],['upBurstText2',fmtAuto(ub)],['expUpBurst',fmtAuto(ub)],['rDownBurst',fmtAuto(db)],['downBurstText',fmtAuto(db)],['downBurstText2',fmtAuto(db)],['expDownBurst',fmtAuto(db)],['rUpTh',fmtAuto(uth)],['upThText',fmtAuto(uth)],['rDownTh',fmtAuto(dth)],['downThText',fmtAuto(dth)],['rUpTime',String(Math.round(ut))],['upTimeText',Math.round(ut)+'s'],['rDownTime',String(Math.round(dt))],['downTimeText',Math.round(dt)+'s'],['rUpAt',fmtAuto(uat)],['rDownAt',fmtAuto(dat)],['upActual',Math.round(ud)+' sec.'],['downActual',Math.round(dd)+' sec.'],['upDurText',Math.round(ud)+' sec.'],['downDurText',Math.round(dd)+' sec.'],['expUpTime',Math.round(ut)+'s'],['expDownTime',Math.round(dt)+'s']].forEach(([id,v])=>set(id,v));
+ updateOutput({u,ub,uth,ut,d,db,dth,dt});
+ drawChart(d,dth,db);
+}
+function updateOutput(v){
+ // RouterOS Hotspot/PPP rate-limit convention: rx (client upload) / tx (client download).
+ const pairs=[fmtAuto(v.u)+'/'+fmtAuto(v.d),fmtAuto(v.ub)+'/'+fmtAuto(v.db),fmtAuto(v.uth)+'/'+fmtAuto(v.dth),secs(v.ut)+'/'+secs(v.dt),'8'];
+ const profile=pairs.join(' ');
+ $('rateText').textContent=profile;
+ const target=$('target').value.trim()||'192.168.1.10/32',name=$('queueName').value.trim().replace(/"/g,'\\"')||'Pelanggan-01';
+ // Simple Queue parameters use upload/download order.
+ $('cliOutput').textContent=`/queue simple add name="${name}" target=${target} max-limit=${fmtAuto(v.u)}/${fmtAuto(v.d)} burst-limit=${fmtAuto(v.ub)}/${fmtAuto(v.db)} burst-threshold=${fmtAuto(v.uth)}/${fmtAuto(v.dth)} burst-time=${secs(v.ut)}/${secs(v.dt)} priority=8/8`;
+ if(mode==='simple'){$('rateText').textContent=$('cliOutput').textContent}
+}
+function chooseMode(next){mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));$('commandWrap').hidden=mode!=='simple';$('copyCli').hidden=mode!=='simple';$('copy').textContent=mode==='simple'?'Copy Simple Queue Command':'Copy Rate Limit';calc()}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>chooseMode(b.dataset.mode)));
+['upMax','upBurst','upDur','downMax','downBurst','downDur','upMaxUnit','upBurstUnit','downMaxUnit','downBurstUnit','target','queueName'].forEach(id=>$(id).addEventListener('input',calc));
+async function copyText(text){try{await navigator.clipboard.writeText(text);$('status').textContent='Berhasil disalin.'}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();$('status').textContent=ok?'Berhasil disalin.':'Gagal menyalin; pilih teks lalu salin manual.'}}
+$('copy').addEventListener('click',()=>copyText(mode==='simple'?$('cliOutput').textContent:$('rateText').textContent));
+$('copyCli').addEventListener('click',()=>copyText($('cliOutput').textContent));
+function drawChart(max,threshold,burst){
+ const c=$('chart'),ctx=c.getContext('2d'),r=c.getBoundingClientRect(),s=window.devicePixelRatio||1;c.width=Math.max(1,r.width*s);c.height=Math.max(1,r.height*s);ctx.setTransform(s,0,0,s,0,0);
+ const w=r.width,h=r.height,L=44,R=10,T=10,B=32,pw=w-L-R,ph=h-T-B,ymax=Math.max(max*1.25,burst*1.15,.1),X=t=>L+t/60*pw,Y=v=>T+ph-v/ymax*ph;
+ ctx.clearRect(0,0,w,h);ctx.font='10px Arial';ctx.lineWidth=1;ctx.strokeStyle='#505050';ctx.fillStyle='#ddd';
+ for(let i=0;i<=5;i++){let v=ymax*i/5,y=Y(v);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillText(fmtAuto(v),2,y+3)}
+ for(let t=0;t<=60;t+=5){let x=X(t);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,h-B);ctx.stroke();ctx.save();ctx.translate(x,h-B+13);ctx.rotate(-.55);ctx.fillText(t+'s',-4,0);ctx.restore()}
+ function hline(v,col){ctx.strokeStyle=col;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(L,Y(v));ctx.lineTo(w-R,Y(v));ctx.stroke();ctx.setLineDash([])}
+ hline(max,'#62bd91');hline(threshold,'#e6c45d');hline(burst,'#9386e8');
+ const p=[[0,.35],[9,.35],[11,.78],[15,.78],[16,.3],[19,.3],[20,burst/max],[31,burst/max],[32,.9],[34,.45],[38,.45],[39,burst/max],[50,burst/max],[52,.7],[60,.7]];
+ ctx.strokeStyle='#e76b91';ctx.lineWidth=2;ctx.beginPath();p.forEach((a,i)=>{let x=X(a[0]),y=Y(Math.min(burst,Math.max(0,a[1]*max)));i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ ctx.fillStyle='#e76b91';p.forEach(a=>{ctx.beginPath();ctx.arc(X(a[0]),Y(Math.min(burst,Math.max(0,a[1]*max))),2,0,7);ctx.fill()});
+ ctx.fillStyle='#ddd';ctx.textAlign='center';ctx.fillText('Time (seconds)',L+pw/2,h-3);ctx.save();ctx.translate(11,T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText('Speed (Mbps)',0,0);ctx.restore();ctx.textAlign='left';
+}
+window.addEventListener('resize',()=>calc());calc();
+</script></body></html>
